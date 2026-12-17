@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Алгоритмы и сложность вычислений · 10–11 класс</title>
+<style>
+:root{
+  --ink:#000; --paper:#fff;
+  --line:rgba(0,0,0,.16); --lined:rgba(255,255,255,.22);
+  --sans:"Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans);background:#000;color:#000;overflow:hidden;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+img{display:block}
+
+/* ── зерно плёнки поверх всего ── */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.055;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── прогресс ── */
+#bar{position:fixed;top:0;left:0;height:3px;width:100%;background:#000;z-index:45;
+  transform:scaleX(0);transform-origin:0 50%;transition:transform .5s cubic-bezier(.4,0,.2,1)}
+body.on-dark #bar{background:#fff}
+
+/* ── постоянный интерфейс ── */
+#brand{position:fixed;left:22px;bottom:20px;z-index:45;font:600 11px/1 var(--mono);
+  letter-spacing:.2em;color:#000;opacity:.6;text-transform:uppercase}
+#hud{position:fixed;right:20px;bottom:16px;z-index:45;display:flex;align-items:center;gap:10px;color:#000}
+#cnt{font:700 12px/1 var(--mono);letter-spacing:.14em;opacity:.65;margin-right:6px}
+.nav{width:40px;height:40px;border:1.5px solid currentColor;display:grid;place-items:center;
+  font-size:17px;transition:.18s;opacity:.85}
+.nav:hover{background:currentColor}
+.nav:hover span{mix-blend-mode:difference;color:#fff}
+.nav:disabled{opacity:.2;cursor:default}
+.nav:disabled:hover{background:none}
+#score{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:45;
+  font:700 11px/1 var(--mono);letter-spacing:.16em;color:#000;opacity:.55;
+  border:1px solid currentColor;padding:7px 12px;text-transform:uppercase;white-space:nowrap}
+body.on-dark #brand,body.on-dark #hud,body.on-dark #score{color:#fff}
+
+/* ── слайды ── */
+#deck{position:fixed;inset:0}
+.slide{
+  position:absolute;inset:0;background:var(--paper);color:var(--ink);
+  display:flex;flex-direction:column;padding:clamp(26px,4.5vh,54px) clamp(22px,4.5vw,68px) 78px;
+  opacity:0;visibility:hidden;transform:translateY(14px);
+  transition:opacity .5s ease,transform .5s cubic-bezier(.3,.7,.3,1),visibility .5s;
+  overflow-y:auto;overscroll-behavior:contain;
+}
+.slide.active{opacity:1;visibility:visible;transform:none;z-index:2}
+.slide.dark{background:var(--ink);color:var(--paper)}
+.wrap{width:100%;max-width:1180px;margin:auto;display:flex;flex-direction:column;gap:clamp(16px,2.6vh,30px);position:relative;z-index:2}
+.wm{position:absolute;top:-6px;right:-4px;font-size:clamp(84px,13vw,170px);font-weight:800;
+  letter-spacing:-.05em;line-height:1;opacity:.06;pointer-events:none;user-select:none;z-index:1}
+
+/* типографика */
+.kick{font:600 11px/1.4 var(--mono);letter-spacing:.24em;text-transform:uppercase;opacity:.55;
+  display:flex;align-items:center;gap:14px}
+.kick::before{content:"";width:38px;height:1px;background:currentColor;flex:none}
+.h{font-size:clamp(25px,3.9vw,50px);font-weight:800;line-height:1.06;letter-spacing:-.02em;text-transform:uppercase;max-width:22ch}
+.h.wide{max-width:30ch}
+.lead{font-size:clamp(14.5px,1.45vw,18.5px);line-height:1.6;opacity:.82;max-width:62ch}
+.small{font-size:clamp(12.5px,1.2vw,14.5px);line-height:1.55;opacity:.62;max-width:70ch}
+.mono{font-family:var(--mono)}
+.rule{height:1px;background:currentColor;opacity:.18;width:100%}
+
+/* появление */
+.slide.active .rise{animation:rise .65s var(--d,0s) cubic-bezier(.2,.75,.25,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+/* кнопки-чипы */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;
+  border:1.5px solid currentColor;padding:9px 13px;opacity:.85}
+
+/* ── 01 титул ── */
+#s1 .bg{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 78% 38%,rgba(255,255,255,.16),transparent 31%),radial-gradient(ellipse at 62% 72%,rgba(255,255,255,.07),transparent 42%),linear-gradient(112deg,#050505 0%,#181818 58%,#050505 100%)}
+#s1 .bg .ov{position:absolute;inset:0;background:linear-gradient(100deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.7) 46%,rgba(0,0,0,.2) 100%)}
+#s1 .top{display:flex;justify-content:space-between;gap:16px;font:600 11px/1.5 var(--mono);
+  letter-spacing:.22em;text-transform:uppercase;opacity:.75;border-bottom:1px solid var(--lined);padding-bottom:14px}
+#s1 h1{font-size:clamp(46px,10.5vw,132px);font-weight:800;letter-spacing:-.035em;line-height:.92;text-transform:uppercase}
+#s1 h1 .thin{display:block;font-weight:300;font-size:.36em;letter-spacing:.02em;margin-top:.35em;text-transform:none;opacity:.9}
+#s1 .bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px;
+  border-top:1px solid var(--lined);padding-top:16px}
+.hint{font:600 11px/1.7 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.hint b{font-weight:800;opacity:1}
+
+/* ── викторины ── */
+.quiz .q{font-size:clamp(17px,2vw,25px);font-weight:700;line-height:1.35;max-width:46ch}
+.opts{display:grid;gap:9px;max-width:640px}
+.opts.g2{grid-template-columns:1fr 1fr}
+.opt{display:flex;align-items:center;gap:14px;border:1.5px solid currentColor;padding:13px 16px;
+  text-align:left;font-size:clamp(14px,1.4vw,17px);font-weight:600;transition:background .15s,color .15s,transform .15s}
+.opt .key{font:700 12px/1 var(--mono);opacity:.5;flex:none}
+.slide:not(.dark) .opt:hover{background:#000;color:#fff}
+.slide.dark .opt:hover{background:#fff;color:#000}
+.opt.right{background:#000;color:#fff;border-color:#000}
+.slide.dark .opt.right{background:#fff;color:#000;border-color:#fff}
+.opt.dim{opacity:.32}
+.opt.wrong{animation:shake .38s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.expl{max-height:0;overflow:hidden;opacity:0;transition:max-height .5s ease,opacity .4s .1s;
+  border-left:2px solid currentColor;max-width:640px}
+.expl.show{max-height:420px;opacity:1;padding:2px 0 2px 16px;margin-top:4px}
+.expl p{font-size:clamp(13.5px,1.35vw,16.5px);line-height:1.6;padding-top:8px}
+.expl b{font-weight:800}
+
+/* ── сетки ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2.5vw,34px);align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.8vw,22px)}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+
+/* цепочка вход-алгоритм-выход */
+.chain{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chain .b{border:1.5px solid currentColor;padding:13px 18px;font:700 12px/1 var(--mono);
+  letter-spacing:.16em;text-transform:uppercase}
+.chain .mid{background:#000;color:#fff}
+.slide.dark .chain .mid{background:#fff;color:#000}
+.chain .arr{font-size:20px;opacity:.5}
+
+/* пять свойств */
+.props{display:grid;gap:0;border-top:1px solid var(--line)}
+.prop{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line);align-items:baseline}
+.prop .n{font:700 12px/1 var(--mono);opacity:.45}
+.prop b{font-size:clamp(14px,1.4vw,17px);text-transform:uppercase;letter-spacing:.04em}
+.prop span{display:block;font-size:clamp(12.5px,1.2vw,14.5px);opacity:.62;margin-top:3px;line-height:1.45}
+
+/* код */
+.code{font-family:var(--mono);font-size:clamp(12.5px,1.25vw,15px);line-height:1.75;
+  border:1.5px solid currentColor;padding:16px 18px;white-space:pre;overflow-x:auto;opacity:.92}
+.code .kw{font-weight:700}
+
+/* блок-схема */
+.flow{width:100%;max-width:250px;margin:0 auto}
+.flow text{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.05em}
+.flow .sh{fill:#fff;stroke:#000;stroke-width:1.8}
+.flow .ln{stroke:#000;stroke-width:1.8;fill:none}
+
+/* три конструкции */
+.constr{border:1.5px solid currentColor;padding:clamp(12px,1.6vw,20px);display:flex;flex-direction:column;gap:12px}
+.constr svg{width:100%;height:auto}
+.constr .cname{font:800 clamp(14px,1.5vw,18px)/1 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.constr .cdesc{font-size:clamp(12.5px,1.2vw,14.5px);opacity:.65;line-height:1.5}
+.dg{stroke:currentColor;stroke-width:1.8;fill:none}
+.dgt{fill:currentColor;font-family:var(--mono);font-size:10px;font-weight:700}
+.dotm{fill:currentColor}
+
+/* таблица */
+.tbl{border-collapse:collapse;width:100%;font-size:clamp(13px,1.3vw,16px)}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:12px 10px;text-align:left;vertical-align:top}
+.tbl th{font:700 10.5px/1.3 var(--mono);letter-spacing:.18em;text-transform:uppercase;opacity:.5}
+.tbl tr.hot td{font-weight:800;background:rgba(0,0,0,.055)}
+.tbl .m{display:block;font-size:.8em;opacity:.55;font-weight:400;margin-top:3px}
+.tbl td:first-child{font-family:var(--mono);font-weight:700}
+
+/* правила Big O */
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.8vw,20px)}
+.rule-c{border:1.5px solid currentColor;padding:clamp(14px,1.8vw,22px);position:relative;min-height:170px;
+  display:flex;flex-direction:column;gap:10px}
+.rule-c .rn{font:800 13px/1 var(--mono);letter-spacing:.2em;opacity:.45}
+.rule-c h4{font-size:clamp(15px,1.6vw,20px);text-transform:uppercase;letter-spacing:.03em}
+.rule-c .formula{font-family:var(--mono);font-weight:700;font-size:clamp(15px,1.7vw,21px);margin-top:auto}
+.rule-c p{font-size:clamp(12.5px,1.2vw,14px);opacity:.65;line-height:1.5}
+
+/* карта сложностей */
+.oc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.5vw,16px)}
+.oc{border:1.5px solid currentColor;padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px;
+  text-align:left;transition:.18s;position:relative}
+.oc:hover{transform:translateY(-3px)}
+.oc.sel{background:#000;color:#fff}
+.slide.dark .oc.sel{background:#fff;color:#000}
+.oc .on{font:800 clamp(20px,2.4vw,30px)/1 var(--mono);letter-spacing:-.02em}
+.oc svg{width:100%;height:52px;overflow:visible}
+.oc .opath{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;
+  stroke-dasharray:260;stroke-dashoffset:260}
+.slide.active .oc .opath{animation:draw 1.15s var(--d,0s) cubic-bezier(.5,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.oc .oe{font-size:clamp(11.5px,1.1vw,13.5px);font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.9}
+.oc .ov{font:600 10.5px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.5}
+.oc-note{border-left:2px solid currentColor;padding:8px 0 8px 16px;font-size:clamp(13px,1.3vw,15.5px);
+  line-height:1.55;min-height:52px}
+
+/* живая модель: поиск */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,40px)}
+.mpanel{display:flex;flex-direction:column;gap:10px}
+.mptitle{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font:800 clamp(13px,1.4vw,16px)/1 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.tag{font:700 10.5px/1 var(--mono);letter-spacing:.1em;border:1.5px solid currentColor;padding:5px 8px;white-space:nowrap}
+.cells{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;width:100%;max-width:470px;aspect-ratio:1;margin:0 auto}
+.cell{background:rgba(255,255,255,.13);border-radius:1px;transition:background .12s,opacity .12s,transform .12s}
+.slide:not(.dark) .cell{background:rgba(0,0,0,.12)}
+.cell.rej{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:.5}
+.slide:not(.dark) .cell.rej{box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.cell.prb{background:rgba(255,255,255,.6)}
+.slide:not(.dark) .cell.prb{background:rgba(0,0,0,.55)}
+.cell.hit{background:#fff;transform:scale(1.35);z-index:1;position:relative}
+.slide:not(.dark) .cell.hit{background:#000}
+.mstat{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;border-top:1px solid var(--lined);padding-top:8px}
+.slide:not(.dark) .mstat{border-color:var(--line)}
+.mstat .big{font:800 clamp(26px,3.4vw,44px)/1 var(--mono);letter-spacing:-.03em}
+.mstat .lbl{font:600 10px/1.5 var(--mono);letter-spacing:.16em;text-transform:uppercase;opacity:.55;text-align:right}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:1.5px solid currentColor;padding:12px 20px;font:700 12px/1 var(--mono);
+  letter-spacing:.16em;text-transform:uppercase;transition:.15s}
+.slide:not(.dark) .btn:hover{background:#000;color:#fff}
+.slide.dark .btn:hover{background:#fff;color:#000}
+.btn.solid{background:#000;color:#fff}
+.slide.dark .btn.solid{background:#fff;color:#000}
+.slide:not(.dark) .btn.solid:hover{background:#fff;color:#000}
+.slide.dark .btn.solid:hover{background:#000;color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.status{font:600 12.5px/1.5 var(--mono);letter-spacing:.08em;opacity:.75}
+
+/* живая модель: сортировки */
+.sortgrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,36px)}
+.panel{border:1.5px solid currentColor;padding:clamp(12px,1.6vw,18px);display:flex;flex-direction:column;gap:12px}
+.ptitle{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font:800 clamp(13px,1.4vw,16px)/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.bars{display:flex;align-items:flex-end;gap:2px;height:clamp(120px,22vh,190px);width:100%}
+.bar{flex:1;min-width:0;height:100%;border:1.5px solid #000;border-bottom-width:2px;background:transparent;
+  transition:background .1s}
+.bar.cmp{background:#b3b3b3}
+.bar.sorted{background:#000}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.stats div{display:flex;flex-direction:column;gap:3px}
+.stats .v{font:800 clamp(16px,1.9vw,24px)/1 var(--mono);letter-spacing:-.02em}
+.stats span{font:600 9.5px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.5}
+#sortRes{font-size:clamp(14px,1.5vw,18px);font-weight:700;min-height:1.4em}
+#sortRes .mono{font-family:var(--mono)}
+
+/* рекурсия */
+.nest{border:1.5px solid currentColor;padding:10px 14px;font:700 clamp(12px,1.2vw,14.5px)/1.5 var(--mono);
+  width:min(100%,88%);background:transparent}
+.nest .nl{display:block;font:600 9.5px/1.4 var(--mono);letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin-bottom:4px}
+.slide.active .nest{animation:pop .5s var(--d,0s) cubic-bezier(.2,.8,.3,1.2) both}
+@keyframes pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.info-c{border:1.5px solid currentColor;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.info-c b{font-size:clamp(13px,1.3vw,15.5px);text-transform:uppercase;letter-spacing:.06em}
+.info-c span{font-size:clamp(12.5px,1.2vw,14px);opacity:.68;line-height:1.5}
+.info-c .f{font-family:var(--mono);font-weight:700;opacity:1}
+
+/* память vs время */
+.balance{width:100%;max-width:430px;margin:0 auto}
+.beam{stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round}
+.pan{stroke:currentColor;stroke-width:2.2;fill:none}
+.btxt{fill:currentColor;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.12em}
+.slide.active .beamg{animation:tilt 1.5s .25s cubic-bezier(.3,.8,.3,1) both;transform-box:view-box;transform-origin:200px 112px}
+@keyframes tilt{0%{transform:rotate(0)}55%{transform:rotate(-7.5deg)}100%{transform:rotate(-5.5deg)}}
+
+/* финал */
+#s15 .bg{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 72% 36%,rgba(255,255,255,.14),transparent 34%),linear-gradient(155deg,#101010 0%,#020202 72%,#111 100%)}
+#s15 .bg .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.62) 55%,rgba(0,0,0,.88) 100%)}
+.mantra{font-size:clamp(30px,5.6vw,72px);font-weight:800;line-height:1.04;letter-spacing:-.025em;text-transform:uppercase;max-width:17ch}
+.mantra em{font-style:normal;-webkit-text-stroke:1.5px #fff;color:transparent}
+.takes{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,18px)}
+.take{border-top:2px solid currentColor;padding-top:12px}
+.take .tn{font:800 12px/1 var(--mono);letter-spacing:.2em;opacity:.5}
+.take b{display:block;font-size:clamp(14px,1.5vw,18px);text-transform:uppercase;margin:8px 0 6px;letter-spacing:.03em}
+.take span{font-size:clamp(12.5px,1.2vw,14.5px);opacity:.7;line-height:1.5}
+.challenge{border:1.5px solid currentColor;padding:clamp(14px,1.8vw,22px);display:flex;gap:16px;align-items:flex-start}
+.challenge .cl{font:800 11px/1.6 var(--mono);letter-spacing:.2em;text-transform:uppercase;opacity:.55;flex:none}
+.challenge p{font-size:clamp(13.5px,1.4vw,17px);line-height:1.55}
+.challenge b{font-weight:800}
+
+/* тали счётчик на 14 */
+#tally{font:800 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+
+/* адаптив */
+@media (max-width:900px){
+  .g2,.mgrid,.sortgrid{grid-template-columns:1fr}
+  .g3,.rules,.oc-grid,.takes{grid-template-columns:1fr 1fr}
+  .g5{grid-template-columns:1fr 1fr}
+  #brand{display:none}
+  .cells{max-width:100%}
+}
+@media (max-width:560px){
+  .g3,.rules,.oc-grid,.takes,.opts.g2{grid-template-columns:1fr}
+  #score{bottom:64px}
+  .slide{padding-bottom:96px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+
+<div id="bar"></div>
+<div id="brand">Алгоритмы · 10–11</div>
+<div id="score">Верно: 0 / 6</div>
+<div id="hud">
+  <span id="cnt">01 / 15</span>
+  <button class="nav" id="prev" aria-label="Назад"><span>←</span></button>
+  <button class="nav" id="next" aria-label="Вперёд"><span>→</span></button>
+</div>
+
+<div id="deck">
+
+<!-- ═══ 01 · ТИТУЛ ═══ -->
+<section class="slide dark active" id="s1">
+  <div class="bg"><div class="ov"></div></div>
+  <div class="wrap">
+    <div class="top rise" style="--d:.05s"><span>Информатика · 10–11 класс</span><span>15 слайдов</span></div>
+    <div class="rise" style="--d:.15s">
+      <h1>Алгоритмы<span class="thin">и сложность вычислений</span></h1>
+    </div>
+    <p class="lead rise" style="--d:.3s">Один код считает секунды. Другой — сутки. Разбираемся, как считать шаги алгоритма и выбирать быстрый.</p>
+    <div class="bottom rise" style="--d:.45s">
+      <div class="chips">
+        <span class="chip">6 вопросов</span>
+        <span class="chip">2 живые модели</span>
+        <span class="chip">6 классов сложности</span>
+        <span class="chip">ч / б</span>
+      </div>
+      <div class="hint"><b>→</b> или <b>пробел</b> — вперёд &nbsp;·&nbsp; <b>F</b> — во весь экран</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 02 · ВОПРОС 01 ═══ -->
+<section class="slide" id="s2">
+  <div class="wm">02</div>
+  <div class="wrap">
+    <div class="kick rise">Вопрос 01 · старт</div>
+    <h2 class="h rise" style="--d:.08s">Сколько максимум шагов, чтобы найти слово в словаре из 1024 страниц?</h2>
+    <div class="quiz rise" style="--d:.18s" data-quiz="q1">
+      <div class="opts g2">
+        <button class="opt" type="button"><span class="key">А</span>1024 шага</button>
+        <button class="opt" type="button"><span class="key">Б</span>512 шагов</button>
+        <button class="opt" type="button"><span class="key">В</span>128 шагов</button>
+        <button class="opt" type="button" data-ok="1"><span class="key">Г</span>10 шагов</button>
+      </div>
+      <div class="expl"><p><b>10 шагов.</b> Открываешь книгу с середины — и отбрасываешь половину. Каждый шаг делит поиск пополам: log₂ 1024 = 10. Это <b>бинарный поиск</b> — один из самых важных алгоритмов, и дальше ты увидишь, какая магия в нём скрывается.</p></div>
+    </div>
+    <p class="small rise" style="--d:.3s">Не спеши листать: попробуй ответить до того, как нажмёшь. Ошибиться здесь — лучший способ запомнить.</p>
+  </div>
+</section>
+
+<!-- ═══ 03 · ЧТО ТАКОЕ АЛГОРИТМ ═══ -->
+<section class="slide" id="s3">
+  <div class="wm">03</div>
+  <div class="wrap">
+    <div class="kick rise">Что такое алгоритм</div>
+    <div class="g2">
+      <div>
+        <h2 class="h rise" style="--d:.08s">Конечная инструкция, которая превращает вход в выход</h2>
+        <div class="chain rise" style="--d:.2s">
+          <span class="b">Вход</span><span class="arr">→</span>
+          <span class="b mid">Алгоритм</span><span class="arr">→</span>
+          <span class="b">Выход</span>
+        </div>
+        <p class="small rise" style="--d:.3s">Без «примерно», без «как получится», без бесконечности. Точная последовательность шагов — и на выходе всегда результат.</p>
+      </div>
+      <div class="props rise" style="--d:.18s">
+        <div class="prop"><span class="n">01</span><div><b>Дискретность</b><span>Шаг за шагом, без размытых переходов</span></div></div>
+        <div class="prop"><span class="n">02</span><div><b>Детерминированность</b><span>По одним данным — всегда один и тот же путь</span></div></div>
+        <div class="prop"><span class="n">03</span><div><b>Конечность</b><span>Он обязан закончиться</span></div></div>
+        <div class="prop"><span class="n">04</span><div><b>Массовость</b><span>Работает для любых данных своего класса</span></div></div>
+        <div class="prop"><span class="n">05</span><div><b>Результативность</b><span>На выходе есть ответ — или честное «нет решения»</span></div></div>
+      </div>
+    </div>
+    <p class="small rise" style="--d:.4s">Нет одного из пяти свойств — это уже не алгоритм, а пожелание.</p>
+  </div>
+</section>
+
+<!-- ═══ 04 · ТРИ ЯЗЫКА ═══ -->
+<section class="slide" id="s4">
+  <div class="wm">04</div>
+  <div class="wrap">
+    <div class="kick rise">Как записывать алгоритм</div>
+    <h2 class="h rise" style="--d:.08s">Три языка об одном и том же</h2>
+    <div class="g3">
+      <div class="constr rise" style="--d:.16s">
+        <span class="cname">Естественный</span>
+        <p class="cdesc">Понятно человеку — но можно понять по-разному. «Возьми наибольшее из трёх чисел»… а если чисел нет?</p>
+        <div class="code" style="font-size:12.5px">Возьми три числа.
+Сравни их.
+Выведи наибольшее.</div>
+      </div>
+      <div class="constr rise" style="--d:.26s">
+        <span class="cname">Псевдокод</span>
+        <p class="cdesc">Золотая середина: читается как текст, но точен как программа.</p>
+        <div class="code"><span class="kw">ввод</span> a, b, c
+<span class="kw">макс</span> ← a
+<span class="kw">если</span> b &gt; макс: макс ← b
+<span class="kw">если</span> c &gt; макс: макс ← c
+<span class="kw">вывод</span> макс</div>
+      </div>
+      <div class="constr rise" style="--d:.36s">
+        <span class="cname">Блок-схема</span>
+        <p class="cdesc">Графика для глаз: форма фигуры — это её роль в алгоритме.</p>
+        <svg class="flow" viewBox="0 0 240 306" role="img" aria-label="Блок-схема проверки чётности">
+          <defs><marker id="ar4" markerWidth="7" markerHeight="7" refX="5.5" refY="2.6" orient="auto"><path d="M0,0 L5.5,2.6 L0,5.2 z" fill="#000"/></marker></defs>
+          <ellipse class="sh" cx="120" cy="20" rx="42" ry="16"/>
+          <text x="120" y="24" text-anchor="middle">НАЧАЛО</text>
+          <line class="ln" x1="120" y1="36" x2="120" y2="54" marker-end="url(#ar4)"/>
+          <polygon class="sh" points="62,58 178,58 166,86 50,86"/>
+          <text x="114" y="77" text-anchor="middle">ВВОД x</text>
+          <line class="ln" x1="120" y1="86" x2="120" y2="104" marker-end="url(#ar4)"/>
+          <polygon class="sh" points="120,106 192,150 120,194 48,150"/>
+          <text x="120" y="147" text-anchor="middle">x ЧЁТНОЕ?</text>
+          <text x="120" y="162" text-anchor="middle" style="font-size:9px">проверка</text>
+          <line class="ln" x1="48" y1="150" x2="24" y2="150"/>
+          <line class="ln" x1="24" y1="150" x2="24" y2="222" marker-end="url(#ar4)"/>
+          <text x="34" y="142" style="font-size:9px">ДА</text>
+          <line class="ln" x1="192" y1="150" x2="216" y2="150"/>
+          <line class="ln" x1="216" y1="150" x2="216" y2="222" marker-end="url(#ar4)"/>
+          <text x="196" y="142" style="font-size:9px">НЕТ</text>
+          <rect class="sh" x="4" y="226" width="90" height="34"/>
+          <text x="49" y="246" text-anchor="middle">ВЫВОД ЧЁТ</text>
+          <rect class="sh" x="146" y="226" width="90" height="34"/>
+          <text x="191" y="246" text-anchor="middle">ВЫВОД НЕЧЁТ</text>
+          <line class="ln" x1="49" y1="260" x2="49" y2="276"/>
+          <line class="ln" x1="191" y1="260" x2="191" y2="276"/>
+          <line class="ln" x1="49" y1="276" x2="191" y2="276"/>
+          <line class="ln" x1="120" y1="276" x2="120" y2="286" marker-end="url(#ar4)"/>
+          <ellipse class="sh" cx="120" cy="292" rx="42" ry="14" transform="translate(0,-2)"/>
+          <text x="120" y="294" text-anchor="middle">КОНЕЦ</text>
+        </svg>
+      </div>
+    </div>
+    <p class="small rise" style="--d:.46s">Компьютеру нужна точность. Псевдокод — язык, на котором программист договаривается с машиной.</p>
+  </div>
+</section>
+
+<!-- ═══ 05 · КОНСТРУКЦИИ ═══ -->
+<section class="slide dark" id="s5">
+  <div class="wm">05</div>
+  <div class="wrap">
+    <div class="kick rise">Три конструкции</div>
+    <h2 class="h wide rise" style="--d:.08s">Из трёх деталей собирается любой алгоритм в мире</h2>
+    <div class="g3">
+      <div class="constr rise" style="--d:.18s">
+        <span class="cname">Линейная</span>
+        <svg viewBox="0 0 200 96" role="img" aria-label="Последовательность">
+          <defs><path id="pL" d="M28,34 H172" fill="none"/></defs>
+          <rect class="dg" x="8" y="16" width="46" height="36"/>
+          <rect class="dg" x="77" y="16" width="46" height="36"/>
+          <rect class="dg" x="146" y="16" width="46" height="36"/>
+          <text class="dgt" x="31" y="39" text-anchor="middle">1</text>
+          <text class="dgt" x="100" y="39" text-anchor="middle">2</text>
+          <text class="dgt" x="169" y="39" text-anchor="middle">3</text>
+          <path class="dg" d="M56,34 L74,34 M68,30 L74,34 L68,38"/>
+          <path class="dg" d="M125,34 L143,34 M137,30 L143,34 L137,38"/>
+          <circle class="dotm" r="4.5"><animateMotion dur="2.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pL" xlink:href="#pL"/></animateMotion></circle>
+          <text class="dgt" x="100" y="76" text-anchor="middle" style="opacity:.6">делай подряд</text>
+        </svg>
+        <span class="cdesc">Шаг, шаг, шаг — строго по порядку.</span>
+      </div>
+      <div class="constr rise" style="--d:.3s">
+        <span class="cname">Ветвление</span>
+        <svg viewBox="0 0 200 96" role="img" aria-label="Ветвление">
+          <defs>
+            <path id="branchLeft" d="M100,40 L44,58 L44,74" fill="none"/>
+            <path id="branchRight" d="M100,40 L156,58 L156,74" fill="none"/>
+          </defs>
+          <rect class="dg" x="70" y="8" width="60" height="26"/>
+          <text class="dgt" x="100" y="25" text-anchor="middle">ЕСЛИ</text>
+          <path class="dg" d="M44,56 L44,72 M38,66 L44,72 L50,66"/>
+          <path class="dg" d="M156,56 L156,72 M150,66 L156,72 L162,66"/>
+          <rect class="dg" x="18" y="74" width="52" height="18"/>
+          <rect class="dg" x="130" y="74" width="52" height="18"/>
+          <text class="dgt" x="44" y="86" text-anchor="middle">A</text>
+          <text class="dgt" x="156" y="86" text-anchor="middle">B</text>
+          <path class="dg" d="M96,34 L100,40 L104,34" style="stroke-width:1.6"/>
+          <circle class="dotm" r="4" style="opacity:.95"><animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#branchLeft" xlink:href="#branchLeft"/></animateMotion></circle>
+          <circle class="dotm" r="4" style="opacity:.45"><animateMotion dur="1.9s" begin="0.95s" repeatCount="indefinite"><mpath href="#branchRight" xlink:href="#branchRight"/></animateMotion></circle>
+        </svg>
+        <span class="cdesc">Условие выбирает одну из дорог.</span>
+      </div>
+      <div class="constr rise" style="--d:.42s">
+        <span class="cname">Цикл</span>
+        <svg viewBox="0 0 200 96" role="img" aria-label="Цикл">
+          <defs><path id="pC" d="M100,44 L100,64 L48,64 L48,30 L70,30" fill="none"/></defs>
+          <rect class="dg" x="70" y="8" width="60" height="26"/>
+          <text class="dgt" x="100" y="25" text-anchor="middle">ТЕЛО</text>
+          <path class="dg" d="M100,44 L100,64 L48,64 L48,32"/>
+          <path class="dg" d="M64,26 L72,30 L64,34"/>
+          <path class="dg" d="M130,20 L166,20 M160,15 L166,20 L160,25"/>
+          <text class="dgt" x="170" y="24" style="font-size:9px">ВЫХОД</text>
+          <circle class="dotm" r="4.5"><animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#pC" xlink:href="#pC"/></animateMotion></circle>
+          <text class="dgt" x="100" y="86" text-anchor="middle" style="opacity:.6">пока условие верно</text>
+        </svg>
+        <span class="cdesc">Повторяй, пока условие не кончится.</span>
+      </div>
+    </div>
+    <p class="small rise" style="--d:.52s;border-top:1px solid var(--lined);padding-top:14px">Здесь и рождается сложность: ветвления удваивают пути, циклы умножают шаги на <span class="mono">n</span>.</p>
+  </div>
+</section>
+
+<!-- ═══ 06 · ЗАЧЕМ СЧИТАТЬ ═══ -->
+<section class="slide" id="s6">
+  <div class="wm">06</div>
+  <div class="wrap">
+    <div class="kick rise">Зачем считать сложность</div>
+    <h2 class="h rise" style="--d:.08s">Два верных алгоритма. Какой выбрать?</h2>
+    <div class="g2">
+      <div class="rise" style="--d:.16s">
+        <table class="tbl">
+          <thead><tr><th>Размер n</th><th>O(n²)</th><th>O(n)</th></tr></thead>
+          <tbody>
+            <tr><td>10</td><td>100<span class="m">0,000001 с — не видно</span></td><td>10<span class="m">0,0000001 с</span></td></tr>
+            <tr><td>1 000</td><td>1 000 000<span class="m">0,01 с — всё ещё норм</span></td><td>1 000<span class="m">0,00001 с</span></td></tr>
+            <tr class="hot"><td>10 000 000</td><td>100 000 000 000 000<span class="m">≈ 11 суток непрерывной работы</span></td><td>10 000 000<span class="m">0,1 секунды</span></td></tr>
+          </tbody>
+        </table>
+        <p class="small" style="margin-top:10px">Считаем при 10⁸ операций в секунду — типичной скорости.</p>
+      </div>
+      <div class="quiz rise" style="--d:.26s" data-quiz="q2">
+        <div class="q" style="margin-bottom:14px">При n = 10 000 000 сколько займёт алгоритм O(n²)?</div>
+        <div class="opts">
+          <button class="opt" type="button"><span class="key">А</span>1 секунда</button>
+          <button class="opt" type="button" data-ok="1"><span class="key">Б</span>≈ 11 суток</button>
+          <button class="opt" type="button"><span class="key">В</span>0,1 секунды</button>
+          <button class="opt" type="button"><span class="key">Г</span>Разницы нет</button>
+        </div>
+        <div class="expl"><p><b>≈ 11 суток.</b> 10¹⁴ операций ÷ 10⁸ в секунду = 10⁶ секунд ≈ 11,6 суток. А O(n) — одна десятая секунды. При маленьких n разницы не видно, и именно это обманывает.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 07 · BIG O ═══ -->
+<section class="slide dark" id="s7">
+  <div class="bg" aria-hidden="true" style="position:absolute;inset:0;z-index:0;opacity:.15;background:repeating-linear-gradient(135deg,transparent 0 26px,rgba(255,255,255,.16) 27px,transparent 28px),radial-gradient(ellipse at 70% 35%,rgba(255,255,255,.45),transparent 45%)"></div>
+  <div class="wm">07</div>
+  <div class="wrap">
+    <div class="kick rise">Big O на пальцах</div>
+    <h2 class="h wide rise" style="--d:.08s">Нас интересуют не секунды. Нас интересует рост.</h2>
+    <div class="rules">
+      <div class="rule-c rise" style="--d:.18s">
+        <span class="rn">01</span>
+        <h4>Отбрась константы</h4>
+        <p>Коэффициенты и хвосты не меняют форму роста.</p>
+        <div class="formula">O(2n + 3) → O(n)</div>
+      </div>
+      <div class="rule-c rise" style="--d:.3s">
+        <span class="rn">02</span>
+        <h4>Оставь доминанту</h4>
+        <p>При большом n всегда побеждает самый быстрый рост.</p>
+        <div class="formula">O(n² + n) → O(n²)</div>
+      </div>
+      <div class="rule-c rise" style="--d:.42s">
+        <span class="rn">03</span>
+        <h4>Смотри на предел</h4>
+        <p>Маленькие n обманывают — как в прошлой таблице.</p>
+        <div class="formula">n → ∞</div>
+      </div>
+    </div>
+    <p class="lead rise" style="--d:.54s;border-top:1px solid var(--lined);padding-top:16px"><b>Big O — это не время выполнения.</b> Это ответ на вопрос: «Насколько больной станет задача, когда данных станет больше?»</p>
+  </div>
+</section>
+
+<!-- ═══ 08 · КАРТА СЛОЖНОСТЕЙ ═══ -->
+<section class="slide" id="s8">
+  <div class="wm">08</div>
+  <div class="wrap">
+    <div class="kick rise">Карта сложностей</div>
+    <h2 class="h rise" style="--d:.06s">Шесть классов, которые нужно знать наизусть</h2>
+    <div class="oc-grid rise" style="--d:.14s">
+      <button class="oc" type="button" data-note="Один шаг — и ответ. Массив, хеш-таблица: результат уже известен адресу ячейки." style="--d:.15s">
+        <span class="on">O(1)</span>
+        <svg viewBox="0 0 100 46"><path class="opath" d="M2,10 H98"/></svg>
+        <span class="oe">Доступ по индексу</span><span class="ov">не растёт</span>
+      </button>
+      <button class="oc" type="button" data-note="Каждый шаг отбрасывает половину. 1 000 000 элементов → 20 шагов. Суперсила поиска." style="--d:.25s">
+        <span class="on">O(log n)</span>
+        <svg viewBox="0 0 100 46"><path class="opath" d="M2,44 C30,32 60,24 98,18"/></svg>
+        <span class="oe">Бинарный поиск</span><span class="ov">суперсила</span>
+      </button>
+      <button class="oc" type="button" data-note="Честный перебор: проверить каждое. 1 000 000 элементов → 1 000 000 шагов." style="--d:.35s">
+        <span class="on">O(n)</span>
+        <svg viewBox="0 0 100 46"><path class="opath" d="M2,44 L98,4"/></svg>
+        <span class="oe">Линейный поиск</span><span class="ov">честный перебор</span>
+      </button>
+      <button class="oc" type="button" data-note="Почти линейно. Так сортируют всё в реальных системах: быстрая сортировка, слиянием." style="--d:.45s">
+        <span class="on">O(n log n)</span>
+        <svg viewBox="0 0 100 46"><path class="opath" d="M2,44 C40,34 72,18 98,6"/></svg>
+        <span class="oe">Быстрая сортировка</span><span class="ov">хорошо</span>
+      </button>
+      <button class="oc" type="button" data-note="Квадрат растёт взрывом: n = 100 000 → 10 000 000 000 операций. Красный флаг в коде." style="--d:.55s">
+        <span class="on">O(n²)</span>
+        <svg viewBox="0 0 100 46"><path class="opath" d="M2,44 C34,44 68,34 98,2"/></svg>
+        <span class="oe">Пузырьковая сортировка</span><span class="ov">красный флаг</span>
+      </button>
+      <button class="oc" type="button" data-note="Каждый новый элемент удваивает работу: 30 элементов → более миллиарда операций. Стоп." style="--d:.65s">
+        <span class="on">O(2ⁿ)</span>
+        <svg viewBox="0 0 100 46"><path class="opath" d="M2,44 C64,43 88,36 96,0"/></svg>
+        <span class="oe">Перебор подмножеств</span><span class="ov">стоп</span>
+      </button>
+    </div>
+    <div class="oc-note rise" id="ocNote" style="--d:.75s">Нажми на любую карточку — и увидишь, где этот класс живёт в настоящем коде.</div>
+  </div>
+</section>
+
+<!-- ═══ 09 · МОДЕЛЬ: ПОИСК ═══ -->
+<section class="slide dark" id="s9">
+  <div class="wm">09</div>
+  <div class="wrap">
+    <div class="kick rise">Живая модель · поиск</div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-end" class="rise">
+      <h2 class="h" style="--d:.06s">1024 числа. Одно задуманное. Два поиска.</h2>
+      <div class="controls">
+        <button class="btn" id="sNew" type="button">Задумать число</button>
+        <button class="btn solid" id="sGo" type="button">Найти</button>
+      </div>
+    </div>
+    <div class="status rise" id="sStatus" style="--d:.12s">Нажми «Задумать число», затем «Найти» — и смотри на счётчики.</div>
+    <div class="mgrid">
+      <div class="mpanel rise" style="--d:.18s">
+        <div class="mptitle"><span>Линейный</span><span class="tag">O(n) · проверяй подряд</span></div>
+        <div class="cells" id="gL" aria-hidden="true"></div>
+        <div class="mstat"><div class="big" id="linSt">0</div><div class="lbl">шагов<br>макс. 1024</div></div>
+      </div>
+      <div class="mpanel rise" style="--d:.3s">
+        <div class="mptitle"><span>Бинарный</span><span class="tag">O(log n) · дели пополам</span></div>
+        <div class="cells" id="gB" aria-hidden="true"></div>
+        <div class="mstat"><div class="big" id="binSt">0</div><div class="lbl">шагов<br>макс. 10</div></div>
+      </div>
+    </div>
+    <p class="small rise" style="--d:.4s;border-top:1px solid var(--lined);padding-top:12px">Тем же числом шагов: <b id="sSum">—</b>. Важно: бинарный работает <b>только с отсортированными</b> данными — без сортировки остаётся линейный.</p>
+  </div>
+</section>
+
+<!-- ═══ 10 · МОДЕЛЬ: СОРТИРОВКИ ═══ -->
+<section class="slide" id="s10">
+  <div class="wm">10</div>
+  <div class="wrap">
+    <div class="kick rise">Живая модель · сортировка</div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-end" class="rise">
+      <h2 class="h" style="--d:.06s">Один и тот же массив. Две сортировки.</h2>
+      <div class="controls">
+        <button class="btn solid" id="bStart" type="button">Запустить</button>
+        <button class="btn" id="bNew" type="button">Новый массив</button>
+      </div>
+    </div>
+    <div class="sortgrid">
+      <div class="panel rise" id="pA" style="--d:.16s">
+        <div class="ptitle"><span>Пузырьковая</span><span class="tag">O(n²)</span></div>
+        <div class="bars"></div>
+        <div class="stats">
+          <div><b class="v" data-k="cmp">0</b><span>сравнений</span></div>
+          <div><b class="v" data-k="swp">0</b><span>перестановок</span></div>
+          <div><b class="v" data-k="op">0</b><span>операций</span></div>
+        </div>
+      </div>
+      <div class="panel rise" id="pB" style="--d:.28s">
+        <div class="ptitle"><span>Быстрая</span><span class="tag">O(n log n)</span></div>
+        <div class="bars"></div>
+        <div class="stats">
+          <div><b class="v" data-k="cmp">0</b><span>сравнений</span></div>
+          <div><b class="v" data-k="swp">0</b><span>перестановок</span></div>
+          <div><b class="v" data-k="op">0</b><span>операций</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="sortRes" class="rise" style="--d:.38s">&nbsp;</div>
+    <p class="small rise" style="--d:.44s">Сравнение честное: один массив, одни и те же правила счёта, одна скорость исполнения. Обе сортировки верные — отличается только цена.</p>
+  </div>
+</section>
+
+<!-- ═══ 11 · ВОПРОС 02 ═══ -->
+<section class="slide dark" id="s11">
+  <div class="wm">11</div>
+  <div class="wrap">
+    <div class="kick rise">Вопрос 02 · проверка</div>
+    <h2 class="h wide rise" style="--d:.08s">Отсортированный массив: 1 000 000 элементов. Бинарный поиск. Максимум шагов?</h2>
+    <div class="quiz rise" style="--d:.2s" data-quiz="q3">
+      <div class="opts g2">
+        <button class="opt" type="button"><span class="key">А</span>1 000 000</button>
+        <button class="opt" type="button"><span class="key">Б</span>1 000</button>
+        <button class="opt" type="button" data-ok="1"><span class="key">В</span>20</button>
+        <button class="opt" type="button"><span class="key">Г</span>500 000</button>
+      </div>
+      <div class="expl"><p><b>20 шагов.</b> log₂ 1 000 000 ≈ 19,9 → округляем вверх. Миллион данных — двадцать решений. Вся магия логарифма в одном числе: половина отбрасывается на каждом шаге.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 12 · РЕКУРСИЯ ═══ -->
+<section class="slide" id="s12">
+  <div class="wm">12</div>
+  <div class="wrap">
+    <div class="kick rise">Рекурсия</div>
+    <h2 class="h rise" style="--d:.08s">Функция, которая зовёт саму себя</h2>
+    <div class="g2">
+      <div class="rise" style="--d:.18s">
+        <div class="nest" style="--d:.25s"><span class="nl">вызов 1</span>fact(5) = 5 × …
+          <div class="nest" style="--d:.4s"><span class="nl">вызов 2</span>fact(4) = 4 × …
+            <div class="nest" style="--d:.55s"><span class="nl">вызов 3</span>fact(3) = 3 × …
+              <div class="nest" style="--d:.7s"><span class="nl">вызов 4</span>fact(2) = 2 × …
+                <div class="nest" style="--d:.85s"><span class="nl">база</span>fact(1) = 1</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="small" style="margin-top:14px"><b>Спуск:</b> вглубь, пока не база. <b>Подъём:</b> обратно — 5 × 4 × 3 × 2 × 1 = <b>120</b>. Пока спуск — это <span class="mono">O(n)</span> шагов и <span class="mono">O(n)</span> памяти в стеке.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="info-c rise" style="--d:.3s"><b>Осторожно: дерево вызовов</b><span>Наивный fibonacci зовёт себя дважды на каждом уровне — число вызовов <span class="f">O(2ⁿ)</span>. Помнишь кривую «стоп» на карте сложностей?</span></div>
+        <div class="info-c rise" style="--d:.42s"><b>Лечится памятью</b><span>Запоминаем результаты — <span class="f">memoization</span>. Быстрый fibonacci становится <span class="f">O(n)</span>: время обменяли на память.</span></div>
+        <div class="info-c rise" style="--d:.54s"><b>Правило большого пальца</b><span>Рекурсия без ограничения глубины — это цикл, который не знает, когда остановиться. У каждого спуска должен быть выход.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 13 · ПАМЯТЬ VS ВРЕМЯ ═══ -->
+<section class="slide dark" id="s13">
+  <div class="wm">13</div>
+  <div class="wrap">
+    <div class="kick rise">Пространственная сложность</div>
+    <h2 class="h rise" style="--d:.08s">Время против памяти — всегда выбор</h2>
+    <div class="g2">
+      <div class="rise" style="--d:.18s">
+        <svg class="balance" viewBox="0 0 400 210" role="img" aria-label="Весы: время и память">
+          <line class="beam" x1="150" y1="196" x2="250" y2="196" stroke-width="4"/>
+          <polygon points="200,112 172,196 228,196" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <g class="beamg">
+            <line class="beam" x1="62" y1="112" x2="338" y2="112"/>
+            <line class="pan" x1="70" y1="112" x2="70" y2="146"/>
+            <path class="pan" d="M44,146 L96,146 L88,162 L52,162 Z"/>
+            <text class="btxt" x="70" y="100" text-anchor="middle">ВРЕМЯ</text>
+            <line class="pan" x1="330" y1="112" x2="330" y2="146"/>
+            <path class="pan" d="M304,146 L356,146 L348,162 L312,162 Z"/>
+            <text class="btxt" x="330" y="100" text-anchor="middle">ПАМЯТЬ</text>
+          </g>
+        </svg>
+        <p class="small" style="text-align:center;margin-top:6px">Снизил одну — поднялась другая. Хороший инженер знает, что именно он платит.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="info-c rise" style="--d:.26s"><b>O(1) памяти</b><span>Сортировка на месте: ничего не копируем. Пузырьковая держит <span class="f">O(1)</span> — но платит временем <span class="f">O(n²)</span>.</span></div>
+        <div class="info-c rise" style="--d:.38s"><b>O(n) памяти</b><span>Создаём копию или таблицу подсчёта: память растёт вместе с данными — зато часто выигрываем во времени.</span></div>
+        <div class="info-c rise" style="--d:.5s"><b>O(log n) памяти</b><span>Стек быстрой сортировки: деление пополам живёт ровно на логарифмической глубине.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 14 · ВОПРОС 03 ═══ -->
+<section class="slide" id="s14">
+  <div class="wm">14</div>
+  <div class="wrap">
+    <div class="kick rise">Вопрос 03 · финальная проверка</div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:baseline" class="rise">
+      <h2 class="h" style="--d:.06s">Три сценария. Три ответа.</h2>
+      <span id="tally">верно: 0 / 3</span>
+    </div>
+    <div class="g3">
+      <div class="quiz rise" style="--d:.16s" data-quiz="q4">
+        <div class="q" style="font-size:clamp(14px,1.5vw,17px)">Телефон: 5 000 контактов, порядок неизвестен. Худший случай?</div>
+        <div class="opts" style="margin-top:12px">
+          <button class="opt" type="button" style="padding:10px 13px"><span class="key">А</span>12 шагов</button>
+          <button class="opt" type="button" style="padding:10px 13px"><span class="key">Б</span>2 500 шагов</button>
+          <button class="opt" type="button" data-ok="1" style="padding:10px 13px"><span class="key">В</span>5 000 шагов</button>
+        </div>
+        <div class="expl"><p><b>5 000.</b> Нет сортировки — только перебор: <span class="mono">O(n)</span>. Искать придётся до последнего.</p></div>
+      </div>
+      <div class="quiz rise" style="--d:.28s" data-quiz="q5">
+        <div class="q" style="font-size:clamp(14px,1.5vw,17px)">Словарь отсортирован, 1 024 страницы. Максимум шагов?</div>
+        <div class="opts" style="margin-top:12px">
+          <button class="opt" type="button" style="padding:10px 13px"><span class="key">А</span>10</button>
+          <button class="opt" type="button" style="padding:10px 13px"><span class="key">Б</span>512</button>
+          <button class="opt" type="button" style="padding:10px 13px"><span class="key">В</span>1 024</button>
+        </div>
+        <div class="expl"><p><b>10.</b> Снова log₂: половина за шаг. Ты уже решил это на втором слайде — теперь это навык.</p></div>
+      </div>
+      <div class="quiz rise" style="--d:.4s" data-quiz="q6">
+        <div class="q" style="font-size:clamp(14px,1.5vw,17px)">Пузырьковая сортировка, n = 1000. Сравнений в худшем?</div>
+        <div class="opts" style="margin-top:12px">
+          <button class="opt" type="button" style="padding:10px 13px"><span class="key">А</span>1 000</button>
+          <button class="opt" type="button" data-ok="1" style="padding:10px 13px"><span class="key">Б</span>≈ 500 000</button>
+          <button class="opt" type="button" style="padding:10px 13px"><span class="key">В</span>10 000 000</button>
+        </div>
+        <div class="expl"><p><b>≈ 500 000.</b> Формула n(n−1)/2 ≈ 500 000 сравнений. При n = 100 000 их было бы 5 миллиардов — отсюда репутация <span class="mono">O(n²)</span>.</p></div>
+      </div>
+    </div>
+    <p class="small rise" style="--d:.5s">Три из трёх? Ты понимаешь сложность. Два из трёх — вернись к карте сложностей (слайд 08) и к модели поиска (слайд 09).</p>
+  </div>
+</section>
+
+<!-- ═══ 15 · ИТОГ ═══ -->
+<section class="slide dark" id="s15">
+  <div class="bg"><div class="ov"></div></div>
+  <div class="wrap">
+    <div class="kick rise">Итог</div>
+    <h2 class="mantra rise" style="--d:.1s">Не «сколько секунд». А <em>«сколько растёт»</em>.</h2>
+    <div class="takes">
+      <div class="take rise" style="--d:.24s"><span class="tn">01</span><b>n — размер входа</b><span>Вся сложность выражается через него. Найди своё n в любой задаче.</span></div>
+      <div class="take rise" style="--d:.36s"><span class="tn">02</span><b>log n — твой друг</b><span>Половина за шаг: миллион превращается в двадцать.</span></div>
+      <div class="take rise" style="--d:.48s"><span class="tn">03</span><b>n² — красный флаг</b><span>Квадрат растёт взрывом. Проверь, можно ли его убить.</span></div>
+    </div>
+    <div class="challenge rise" style="--d:.6s">
+      <span class="cl">Дома</span>
+      <p>Возьми свой последний код. Найди <b>цикл внутри цикла</b>. Посчитай n². При n = 10 000 это <b>100 000 000 шагов</b> — ты бы стал ждать? Одна такая находка — и твой программистский мозг уже думает по-новому.</p>
+    </div>
+    <div class="bottom rise" style="--d:.7s;border-top:1px solid var(--lined);padding-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <span class="hint">Конец · 15 / 15</span>
+      <span class="hint"><b>←</b> вернуться и пройти проверки заново</span>
+    </div>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<script>
+(function(){
+"use strict";
+const slides=[].slice.call(document.querySelectorAll('.slide'));
+const N=slides.length;
+let cur=0;
+const bar=document.getElementById('bar');
+const cnt=document.getElementById('cnt');
+const prevB=document.getElementById('prev');
+const nextB=document.getElementById('next');
+const scoreEl=document.getElementById('score');
+const pad=n=>String(n).padStart(2,'0');
+
+/* ── переходы ── */
+function go(i){
+  i=Math.max(0,Math.min(N-1,i));
+  if(i===cur && slides[i].classList.contains('active')){return;}
+  slides[cur].classList.remove('active');
+  cur=i;
+  slides[cur].classList.add('active');
+  slides[cur].scrollTop=0;
+  sync();
+}
+function sync(){
+  cnt.textContent=pad(cur+1)+' / '+N;
+  bar.style.transform='scaleX('+(cur/(N-1))+')';
+  prevB.disabled=cur===0;
+  nextB.disabled=cur===N-1;
+  document.body.classList.toggle('on-dark',slides[cur].classList.contains('dark'));
+}
+prevB.addEventListener('click',()=>go(cur-1));
+nextB.addEventListener('click',()=>go(cur+1));
+document.addEventListener('keydown',e=>{
+  const t=e.target;
+  const inBtn=t && t.tagName==='BUTTON';
+  if((e.key==='ArrowRight'||e.key==='PageDown') ){e.preventDefault();go(cur+1);}
+  else if((e.key==='ArrowLeft'||e.key==='PageUp')){e.preventDefault();go(cur-1);}
+  else if(e.key===' '&&!inBtn){e.preventDefault();go(cur+1);}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='End'){go(N-1);}
+  else if(e.key==='f'||e.key==='F'||e.key==='а'||e.key==='А'){
+    if(document.fullscreenElement){document.exitFullscreen();}else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen();}
+  }
+});
+/* свайп */
+let tx=0,ty=0;
+document.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4){dx<0?go(cur+1):go(cur-1);}
+},{passive:true});
+
+/* ── викторины ── */
+const quizzes=[].slice.call(document.querySelectorAll('.quiz'));
+const answered=new Set();
+const s14quizzes=quizzes.filter(q=>q.closest('#s14'));
+function refreshScore(){
+  scoreEl.textContent='Верно: '+answered.size+' / '+quizzes.length;
+  const t=document.getElementById('tally');
+  if(t){t.textContent='верно: '+s14quizzes.filter(q=>q.dataset.done).length+' / '+s14quizzes.length;}
+}
+quizzes.forEach(q=>{
+  q.querySelectorAll('.opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      if(q.dataset.done){return;}
+      if(btn.dataset.ok){
+        q.dataset.done='1';
+        answered.add(q.dataset.quiz);
+        q.querySelectorAll('.opt').forEach(b=>{
+          if(b.dataset.ok){b.classList.add('right');}else{b.classList.add('dim');}
+        });
+        const ex=q.querySelector('.expl');
+        if(ex){ex.classList.add('show');}
+        refreshScore();
+      }else{
+        btn.classList.add('wrong');
+        setTimeout(()=>btn.classList.remove('wrong'),450);
+      }
+    });
+  });
+});
+refreshScore();
+
+/* ── карта сложностей ── */
+const ocNote=document.getElementById('ocNote');
+const ocDefault=ocNote.textContent;
+document.querySelectorAll('.oc').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const was=b.classList.contains('sel');
+    document.querySelectorAll('.oc').forEach(x=>x.classList.remove('sel'));
+    if(was){ocNote.textContent=ocDefault;}
+    else{b.classList.add('sel');ocNote.textContent=b.dataset.note;}
+  });
+});
+
+/* ── модель: поиск ── */
+const CELLS=1024, COLS=32;
+const gL=document.getElementById('gL'), gB=document.getElementById('gB');
+const linSt=document.getElementById('linSt'), binSt=document.getElementById('binSt');
+const sStatus=document.getElementById('sStatus'), sSum=document.getElementById('sSum');
+const sNew=document.getElementById('sNew'), sGo=document.getElementById('sGo');
+let cellsL=[],cellsB=[],target=0;
+function buildCells(g,arr){
+  const frag=document.createDocumentFragment();
+  arr.length=0;
+  for(let i=0;i<CELLS;i++){
+    const d=document.createElement('div');
+    d.className='cell';
+    frag.appendChild(d);arr.push(d);
+  }
+  g.appendChild(frag);
+}
+buildCells(gL,cellsL);buildCells(gB,cellsB);
+function resetGrids(){
+  cellsL.forEach(c=>c.className='cell');
+  cellsB.forEach(c=>c.className='cell');
+  linSt.textContent='0';binSt.textContent='0';
+}
+function newNumber(){
+  stopSearch();
+  target=Math.floor(Math.random()*CELLS);
+  resetGrids();
+  sSum.textContent='—';
+  sStatus.textContent='задумано число «'+(target+1)+'» (ячейка '+(target+1)+' из 1024) — жми «Найти»';
+  sGo.disabled=false;
+}
+let sRaf=null,sRunning=false,sLin=0,sLinDone=false,sBinSteps=0,sBinLo=0,sBinHi=CELLS-1,sBinDone=false,sNextBin=0,sStart=0,sProbe=-1;
+function stopSearch(){
+  if(sRaf){cancelAnimationFrame(sRaf);sRaf=null;}
+  sRunning=false;
+}
+function startSearch(){
+  if(sRunning){return;}
+  resetGrids();
+  sLin=0;sLinDone=false;sBinSteps=0;sBinLo=0;sBinHi=CELLS-1;sBinDone=false;sProbe=-1;
+  sNextBin=0;sStart=0;sRunning=true;
+  sGo.disabled=true;
+  sStatus.textContent='идёт поиск…';
+  sRaf=requestAnimationFrame(sTick);
+}
+function sTick(ts){
+  if(!sStart){sStart=ts;}
+  /* линейный: 8 ячеек за кадр */
+  if(!sLinDone){
+    for(let k=0;k<8&&sLin<=target;k++){
+      const c=cellsL[sLin];
+      if(sLin===target){c.className='cell hit';sLinDone=true;}
+      else{c.className='cell rej';}
+      sLin++;
+    }
+    linSt.textContent=String(sLin);
+  }
+  /* бинарный: шаг каждые 200 мс */
+  if(!sBinDone && ts-sStart>=sNextBin){
+    sNextBin=(sNextBin===0?200:sNextBin+200);
+    sBinSteps++;
+    const mid=Math.floor((sBinLo+sBinHi)/2);
+    for(let i=0;i<CELLS;i++){
+      if(i<sBinLo||i>sBinHi){cellsB[i].className='cell rej';}
+      else{cellsB[i].className='cell';}
+    }
+    if(sProbe>=0&&sProbe!==target){cellsB[sProbe].className='cell rej';}
+    if(mid===target){
+      cellsB[mid].className='cell hit';
+      sBinDone=true;
+    }else{
+      cellsB[mid].className='cell prb';
+      sProbe=mid;
+      if(mid<sBinLo){} /* noop */
+      if(mid<target){sBinLo=mid+1;}else{sBinHi=mid-1;}
+    }
+    binSt.textContent=String(sBinSteps);
+  }
+  if(sLinDone&&sBinDone){
+    sRunning=false;sRaf=null;
+    sGo.disabled=false;
+    sStatus.textContent='найдено! линейный: '+sLin+' шаг(ов) · бинарный: '+sBinSteps+' шаг(ов)';
+    const ratio=(sLin/Math.max(1,sBinSteps));
+    sSum.textContent=sLin+' против '+sBinSteps+' — ×'+ratio.toFixed(ratio>=10?0:1)+' разницы';
+    return;
+  }
+  sRaf=requestAnimationFrame(sTick);
+}
+sNew.addEventListener('click',newNumber);
+sGo.addEventListener('click',startSearch);
+newNumber();
+sStatus.textContent='число уже задумано — жми «Найти» и следи за счётчиками.';
+
+/* ── модель: сортировки ── */
+const NB=48, RATE=800; /* операций в секунду на каждую сортировку */
+function randArr(){
+  const a=[];
+  for(let i=0;i<NB;i++){a.push(12+Math.floor(Math.random()*89));}
+  return a;
+}
+function bubbleOps(src){
+  const a=src.slice(),ops=[];
+  let cmp=0,swp=0;
+  for(let i=0;i<NB-1;i++){
+    for(let j=0;j<NB-1-i;j++){
+      ops.push(['c',j,j+1]);cmp++;
+      if(a[j]>a[j+1]){const t=a[j];a[j]=a[j+1];a[j+1]=t;ops.push(['s',j,j+1]);swp++;}
+    }
+    ops.push(['f',NB-1-i]);
+  }
+  ops.push(['f',0]);
+  return {ops:ops,cmp:cmp,swp:swp};
+}
+function quickOps(src){
+  const a=src.slice(),ops=[];
+  let cmp=0,swp=0;
+  function swap(i,j){const t=a[i];a[i]=a[j];a[j]=t;ops.push(['s',i,j]);swp++;}
+  function part(lo,hi){
+    const p=a[hi];let i=lo;
+    for(let j=lo;j<hi;j++){
+      ops.push(['c',j,hi]);cmp++;
+      if(a[j]<p){if(i!==j){swap(i,j);}i++;}
+    }
+    if(i!==hi){swap(i,hi);}
+    ops.push(['f',i]);
+    return i;
+  }
+  function qs(lo,hi){
+    if(lo<hi){
+      const p=part(lo,hi);
+      qs(lo,p-1);qs(p+1,hi);
+    }else if(lo===hi){ops.push(['f',lo]);}
+  }
+  qs(0,NB-1);
+  return {ops:ops,cmp:cmp,swp:swp};
+}
+function makePanel(id,data,src){
+  const el=document.getElementById(id);
+  const barsEl=el.querySelector('.bars');
+  const vCmp=el.querySelector('[data-k="cmp"]');
+  const vSwp=el.querySelector('[data-k="swp"]');
+  const vOp=el.querySelector('[data-k="op"]');
+  const bars=[];
+  const frag=document.createDocumentFragment();
+  for(let i=0;i<NB;i++){
+    const b=document.createElement('div');
+    b.className='bar';
+    frag.appendChild(b);bars.push(b);
+  }
+  barsEl.appendChild(frag);
+  const P={el:el,bars:bars,h:src.slice(),data:data,ptr:0,cmp:0,swp:0,acc:0,done:false,prevC:-1,
+    set:function(){P.h=src.slice();P.ptr=0;P.cmp=0;P.swp=0;P.acc=0;P.done=false;P.prevC=-1;
+      P.bars.forEach((b,i)=>{b.className='bar';b.style.height=P.h[i]+'%';});
+      vCmp.textContent='0';vSwp.textContent='0';vOp.textContent='0';},
+    step:function(){
+      const op=P.data.ops[P.ptr++];
+      if(!op){P.done=true;return;}
+      if(op[0]==='c'){
+        if(P.prevC>=0){P.bars[P.prevC].classList.remove('cmp');}
+        P.bars[op[1]].classList.add('cmp');
+        P.bars[op[2]].classList.add('cmp');
+        P.prevC=op[1];
+        P.cmp++;
+      }else if(op[0]==='s'){
+        const t=P.h[op[1]];P.h[op[1]]=P.h[op[2]];P.h[op[2]]=t;
+        P.bars[op[1]].style.height=P.h[op[1]]+'%';
+        P.bars[op[2]].style.height=P.h[op[2]]+'%';
+        P.swp++;
+      }else if(op[0]==='f'){
+        P.bars[op[1]].classList.add('sorted');
+        P.bars[op[1]].classList.remove('cmp');
+      }
+      if(P.ptr>=P.data.ops.length){P.done=true;}
+      vCmp.textContent=P.cmp.toLocaleString('ru-RU');
+      vSwp.textContent=P.swp.toLocaleString('ru-RU');
+      vOp.textContent=(P.cmp+P.swp).toLocaleString('ru-RU');
+    }
+  };
+  P.set();
+  return P;
+}
+let base=randArr();
+const PA=makePanel('pA',bubbleOps(base),base);
+const PB=makePanel('pB',quickOps(base),base);
+let sortRaf=null,sortLast=0;
+const sortRes=document.getElementById('sortRes');
+const bStart=document.getElementById('bStart'),bNew=document.getElementById('bNew');
+function sortTick(ts){
+  if(!sortLast){sortLast=ts;}
+  const dt=Math.min(.05,(ts-sortLast)/1000);
+  sortLast=ts;
+  [PA,PB].forEach(P=>{
+    if(!P.done){
+      P.acc+=RATE*dt;
+      while(P.acc>=1&&!P.done){P.acc--;P.step();}
+    }
+  });
+  if(!PA.done||!PB.done){
+    sortRaf=requestAnimationFrame(sortTick);
+  }else{
+    sortRaf=null;sortLast=0;
+    finishSort();
+  }
+}
+function finishSort(){
+  PA.bars.forEach(b=>{b.classList.add('sorted');b.classList.remove('cmp');});
+  PB.bars.forEach(b=>{b.classList.add('sorted');b.classList.remove('cmp');});
+  const a=PA.cmp+PA.swp, b=PB.cmp+PB.swp;
+  const ratio=(a/Math.max(1,b));
+  sortRes.innerHTML='Пузырьковая: <span class="mono">'+a.toLocaleString('ru-RU')+'</span> операций · Быстрая: <span class="mono">'+b.toLocaleString('ru-RU')+'</span> → <span class="mono">×'+ratio.toFixed(1)+'</span> меньше у быстрой';
+  bStart.disabled=false;
+  bStart.textContent='Ещё раз';
+}
+function resetSort(newArr){
+  if(sortRaf){cancelAnimationFrame(sortRaf);sortRaf=null;}
+  sortLast=0;
+  if(newArr){base=randArr();}
+  const d1=bubbleOps(base),d2=quickOps(base);
+  PA.data=d1;PB.data=d2;
+  PA.set();PB.set();
+  sortRes.innerHTML='&nbsp;';
+  bStart.disabled=false;
+}
+bStart.addEventListener('click',()=>{
+  if(!PA.done||!PB.done){return;}
+  if(sortRaf){return;}
+  resetSort(false);
+  bStart.disabled=true;
+  sortRes.textContent='сортируем…';
+  sortRaf=requestAnimationFrame(sortTick);
+});
+bNew.addEventListener('click',()=>resetSort(true));
+
+sync();
+})();
+</script>
+</body>
+</html>
