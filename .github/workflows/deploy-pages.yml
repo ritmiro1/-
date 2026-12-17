@@ -33,7 +33,7 @@ jobs:
       - name: Prepare site files
         run: |
           mkdir -p _site
-          cp index.html obekty-algoritmov-8-klass.html _site/
+          cp index.html obekty-algoritmov-8-klass-v2.html _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
