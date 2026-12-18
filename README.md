@@ -4,5 +4,6 @@
 
 - [Играть в «ГЛУШЬ»](https://ritmiro1.github.io/-/)
 - [Открыть новую версию «Объекты алгоритмов»](https://ritmiro1.github.io/-/obekty-algoritmov-8-klass-v3.html)
+- [Открыть «Силуэт» — главы I–II](https://ritmiro1.github.io/-/SILUET%20%283%29.html)
 
-GitHub Actions публикует обе страницы на бесплатном GitHub Pages при изменениях в `main`; деплой можно запустить вручную во вкладке **Actions**.
+GitHub Actions публикует все страницы на бесплатном GitHub Pages при изменениях в `main`; деплой можно запустить вручную во вкладке **Actions**.
