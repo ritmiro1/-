@@ -1,0 +1,10 @@
+{
+  "name": "siluet-hosted-game",
+  "version": "0.32.0",
+  "private": true,
+  "description": "SILUET game and browser lobby service",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs", "check": "node --check server.mjs" },
+  "dependencies": {}
+}
