@@ -3,6 +3,6 @@
 В репозитории — браузерная игра и интерактивная презентация по информатике для 8 класса.
 
 - [Играть в «ГЛУШЬ»](https://ritmiro1.github.io/-/)
-- [Открыть новую версию «Объекты алгоритмов»](https://ritmiro1.github.io/-/obekty-algoritmov-8-klass-v2.html)
+- [Открыть новую версию «Объекты алгоритмов»](https://ritmiro1.github.io/-/obekty-algoritmov-8-klass-v3.html)
 
 GitHub Actions публикует обе страницы на бесплатном GitHub Pages при изменениях в `main`; деплой можно запустить вручную во вкладке **Actions**.
