@@ -1,0 +1,13 @@
+{
+  "name": "siluet-cloudflare-online",
+  "version": "0.33.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "check": "node --check src/worker.js"
+  },
+  "engines": { "node": ">=22.19.0" },
+  "devDependencies": { "wrangler": "4.176.0" }
+}

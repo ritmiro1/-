@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "siluet-online",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": true,
+  "observability": { "enabled": false, "traces": { "enabled": false } },
+  "vars": {
+    "CLIENT_ORIGINS": "https://ritmiro1.github.io"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "LOBBY", "class_name": "LobbyService" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LobbyService"] }
+  ]
+}
